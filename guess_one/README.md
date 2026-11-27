@@ -2,8 +2,8 @@
 
 教室管理系统（核心：随机抽取学生）。**Electron 外壳 + Python 后端 + Vite/React 前端** 三层架构，Windows 桌面应用，支持触摸屏与主题定制。
 
-- 当前版本：**1.0.4**
-- 安装包：`release/GuessOne-Setup-1.0.4.exe`（NSIS，可自定义安装目录；安装目录内含 `LICENSE.txt`）
+- 当前版本：**1.0.5**
+- 安装包：`release/GuessOne-Setup-1.0.5.exe`（NSIS，可自定义安装目录；安装目录内含 `LICENSE.txt`）
 - 主题制作：见 [docs/主题制作指南.md](docs/主题制作指南.md)
 
 ## 架构
@@ -39,7 +39,7 @@
 | `settings` | 键值设置（JSON value） |
 | `events` | 审计日志（操作、错误、更新、权限等） |
 
-## 功能（1.0.4）
+## 功能（1.0.5）
 
 ### 抽取
 - **随机源**：WCCS（加权信用冷却取样器，[GitHub](https://github.com/Yuanyuan5510/WCCS) / `pip install wccs`）——加权采样 + 冷却去重 + 长期信用校正，同一次多抽不重复、连续两次不抽同一人。
@@ -72,14 +72,30 @@
 - **开机自启**：默认开启（`--hidden` 后台启动）。
 - **权限自愈**：权限不足时弹窗引导 UAC 提权，确认后整个应用以管理员身份自动重启。
 - **运行日志**：抽取、导入、班级/学生增删改、设置变更、更新、权限、异常全部写入 `events` 表；「数据 → 日志」可按级别/类别筛选，并**一键导出**为文本文件（`数据目录\exports`）。
-- **自动更新（固定通道，不可手动切换）**：
+- **自动更新（固定通道，不可手动切换；入口在「更多 → 关于」）**：
   - 版本：`https://ghfast.top/https://raw.githubusercontent.com/Yuanyuan5510/My_Class/main/guess_one/version.txt`
   - 安装包清单：`https://ghfast.top/https://raw.githubusercontent.com/Yuanyuan5510/My_Class/main/guess_one/download.txt`
-  - 启动 6 秒后自动检查；发现新版本**自动下载**（校验 MZ 头与体积）→ **3 秒倒计时自动运行安装程序并重启**（可取消/立即安装）。
+  - 校验值：`https://ghfast.top/https://raw.githubusercontent.com/Yuanyuan5510/My_Class/main/guess_one/sha256.txt`
+  - 启动 6 秒后自动检查；发现新版本可选 **取消 / 后台更新 / 立即更新**，下载时显示进度与实时速度。
+  - 后台更新：弹窗收起，进度显示在标题栏「组件」右侧图标上，完成后点击安装。
+  - 安装包下载完成后校验 SHA-256；不匹配会删除并提示重试，缺失 `sha256.txt` 时标注「未校验」。
   - 下载地址暂不可用时会给出明确提示（当前 download.txt 为占位地址）。
 - **开发者页**：设置 → 关于 → 开发者，打开独立窗口播放 60 秒 3D 介绍动画（`about/` 目录，字体与样式全部本地化，离线可用；需点「开始播放」）。
 
 ## 变更记录
+
+### 1.0.5
+- 修复：页签关闭后再打开，面板内容被裁切（窗口已收窄但渲染层仍是展开态）。
+- 修复：触摸屏无法拖动页签（改为按指针屏幕坐标移动窗口，不再依赖鼠标光标）。
+- 修复：触摸屏点页签展开时，同一次点击误触「设置」按钮。
+- 抽取随机源升级到 **WCCS 1.0.2**（官方源）。
+- 调整：页签关闭菜单的「取消」改为「收起」，点击只收起面板、不关闭页签。
+- 调整：窗口最小尺寸 977×643。
+- 新增：页签面板透明度设置（50%–100%）。
+- 新增：自动更新支持「取消 / 后台更新 / 立即更新」，显示进度与速度；后台下载收进标题栏图标；
+  下载完成后校验 SHA-256（`sha256.txt`）。
+- 调整：「自动更新」从设置页移到「关于」页。
+- 暂停：远端 Action 提示（`action.json`）暂时禁用，代码保留。
 
 ### 1.0.4
 - 导航改为「使用 / 数据 / 更多 / 组件」，设置、页签设置、日志、关于集中到「更多」。
@@ -127,7 +143,7 @@
 ```bash
 npm run build:web                          # 构建前端到 frontend/dist
 .venv\Scripts\python.exe backend\main.py   # 仅启动后端（浏览器可访问 API）
-python tests\api_test.py                   # 后端端到端测试（79 项）
+python tests\api_test.py                   # 后端端到端测试（84 项）
 python tests\encoding_test.py              # .bat 编码回归测试
 python scripts\seed_demo.py <数据目录>      # 灌演示数据
 ```
