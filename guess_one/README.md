@@ -2,8 +2,8 @@
 
 教室管理系统（核心：随机抽取学生）。**Electron 外壳 + Python 后端 + Vite/React 前端** 三层架构，Windows 桌面应用，支持触摸屏与主题定制。
 
-- 当前版本：**1.0.5**
-- 安装包：`release/GuessOne-Setup-1.0.5.exe`（NSIS，可自定义安装目录；安装目录内含 `LICENSE.txt`）
+- 当前版本：**1.0.6**
+- 安装包：`release/GuessOne-Setup-1.0.6.exe`（独立 NSIS 脚本生成；含许可证页、可自定义安装目录，安装时自动静默卸载旧版 electron-builder 安装程序；目录内含 `LICENSE.txt`）
 - 主题制作：见 [docs/主题制作指南.md](docs/主题制作指南.md)
 
 ## 架构
@@ -39,7 +39,7 @@
 | `settings` | 键值设置（JSON value） |
 | `events` | 审计日志（操作、错误、更新、权限等） |
 
-## 功能（1.0.5）
+## 功能（1.0.6）
 
 ### 抽取
 - **随机源**：WCCS（加权信用冷却取样器，[GitHub](https://github.com/Yuanyuan5510/WCCS) / `pip install wccs`）——加权采样 + 冷却去重 + 长期信用校正，同一次多抽不重复、连续两次不抽同一人。
@@ -84,13 +84,20 @@
 
 ## 变更记录
 
+### 1.0.6
+- 安装包改为由独立 NSIS 脚本（`scripts/installer.nsi`）生成：MUI 向导含《非商业原版授权协议》许可页、可自定义安装目录、开始菜单/桌面快捷方式与标准卸载入口。
+- 安装时自动枚举注册表，检测并静默卸载由 electron-builder 创建的旧版安装程序（按 DisplayName / 卸载器名匹配，兼容自定义安装目录），避免新旧共存。
+- 开发/验收开关：`GUESS_SKIP_OLD_UNINSTALL=1` 跳过旧版卸载、`GUESS_DRY_RUN_OLD_UNINSTALL=1` 只检测不卸载、`GUESS_NO_SHORTCUTS=1` 不创建快捷方式。
+- 引导升级为 8 步：新增抽取动画现场演示、数据导入说明、方向转场、进度条、聚光呼吸、逐条淡入与 ← → / Esc 键盘操作。
+- 修复：「老虎机」动画抽取 1 人时姓名不显示（黑框里只剩蓝色光晕）。
+
 ### 1.0.5
 - 修复：页签关闭后再打开，面板内容被裁切（窗口已收窄但渲染层仍是展开态）。
 - 修复：触摸屏无法拖动页签（改为按指针屏幕坐标移动窗口，不再依赖鼠标光标）。
 - 修复：触摸屏点页签展开时，同一次点击误触「设置」按钮。
 - 抽取随机源升级到 **WCCS 1.0.2**（官方源）。
 - 调整：页签关闭菜单的「取消」改为「收起」，点击只收起面板、不关闭页签。
-- 调整：窗口最小尺寸 977×643。
+- 调整：窗口最小尺寸 980×570。
 - 新增：页签面板透明度设置（50%–100%）。
 - 新增：自动更新支持「取消 / 后台更新 / 立即更新」，显示进度与速度；后台下载收进标题栏图标；
   下载完成后校验 SHA-256（`sha256.txt`）。
@@ -154,19 +161,19 @@ python scripts\seed_demo.py <数据目录>      # 灌演示数据
 ## 打包发布
 
 ```bat
-scripts\package.bat                 rem 一键：前端 -> PyInstaller 后端 -> NSIS 安装包
+scripts\package.bat                 rem 一键：前端 -> PyInstaller 后端 -> 免安装目录 -> NSIS 安装包
 scripts\package.bat --backend       rem 只重建后端 exe
-scripts\package.bat --setup         rem 只重建安装包（需已有 build\py-dist）
+scripts\package.bat --setup         rem 只重建安装包（跳过前端/后端，需已有 build\py-dist）
+scripts\package.bat --stage <目录>  rem 用已有免安装目录直接打 NSIS 包
 ```
 
-- 产物在 `release\`：`GuessOne-Setup-<版本>.exe` 与 `win-unpacked\`。
-- 打包结构：`app.asar`（外壳）+ `resources\{frontend-dist, backend, assets, about}`（Python 读不了 asar，前端/后端/about 放外部）。
-- 若旧 `win-unpacked` 被系统句柄占用导致删除失败（`EBUSY` / trash 失败），换输出目录：
-  ```bat
-  set GUESS_RELEASE_DIR=release2
-  python scripts\package.py --setup
-  ```
+- 产物：`release\GuessOne-Setup-<版本>.exe`（安装程序）与 `build\nsis-stage-N\win-unpacked`（免安装目录）。
+- 每次打包会自动换用全新的 `nsis-stage-N` 目录：旧目录里的 `app.asar` 可能被系统句柄占用，electron-builder 清理已存在目录时会被本环境的 safe-delete 拦截。脚本会 best-effort 回收旧目录，删不掉的会在下次启动后继续尝试。
+- 打包结构：`app.asar`（外壳）+ `resources\{frontend-dist, backend, assets, about}`（Python 读不了 asar，前端/后端/about 放外部）；`LICENSE.txt` 同时放在安装目录根与 `resources\`。
+- 安装程序由 `scripts/installer.nsi` 用 `makensis.exe` 编译（需 NSIS 3，Unicode）；electron-builder 只负责生成免安装目录，不再生成 NSIS 安装包。
+- 旧流程（electron-builder 自带 NSIS）仍保留：`python scripts\package.py --setup`，输出目录可用 `GUESS_RELEASE_DIR` 覆盖。
 - 安装包未签名，首次运行 SmartScreen 会提示“未知发布者”，选择“更多信息 → 仍要运行”。
+- 根目录 `sha256.txt` 记录当前安装包校验值，发布新版本时一并更新。
 
 ## 发布新版本（自动更新）
 
