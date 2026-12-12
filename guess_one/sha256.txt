@@ -1,1 +1,1 @@
-d287d36cf587a5ac5a26adc167a77df89cf9c3bc240a72b3a4883a0b61618fd3  GuessOne-Setup-1.0.6.exe
+9c1df6c814db0eed1c2d5e569a15dc0012cc3c049b3b2971d56588eef68313d4  GuessOne-Setup-1.0.8.exe
